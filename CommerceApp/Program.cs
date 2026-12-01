@@ -9,6 +9,7 @@ using CommerceApp.Services.Orders;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using CommerceApp.Models;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -52,7 +53,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrdersService, OrderService>();
-builder.Services.AddIdentityApiEndpoints<IdentityUser>(
+builder.Services.AddIdentityApiEndpoints<ApplicationUser>(
     
     options =>
     {
@@ -92,7 +93,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.MapIdentityApi<IdentityUser>();
+app.MapIdentityApi<ApplicationUser>();
 
 app.UseCors("AngularPolicy");
 
