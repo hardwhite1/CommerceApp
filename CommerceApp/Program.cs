@@ -184,7 +184,7 @@ app.MapPost("/api/auth/register", async(
         Country = dto.Address.Country.Trim(),
         IsDefault = true
     };
-
+    
     db.UserAddresses.Add(address);
     await db.SaveChangesAsync();
     await transaction.CommitAsync();
