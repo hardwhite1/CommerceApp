@@ -4,13 +4,12 @@ namespace CommerceApp.Contracts.Carts
 {
     public interface ICartService
     {
-        Task<IEnumerable<CartDto>> GetAllCarts();
-        Task<CartDto?> GetCartById(int id);
-        Task<CartDto> CreateCart();
-        Task<CartDto> AddItem(int cartId, int productId, int quantity);
-        Task<CartDto?> UpdateItemQuantity(int cartId, int productId, int quantity);
-        Task<bool> RemoveItem(int cartId, int productId);
-        Task<bool> ClearCart(int cartId);
+        Task<CartDto> GetOrCreateCart(string userId);
+        Task<CartDto?> GetCartById(int cartId, string userId);
+        Task<CartDto> AddItem(int cartId, string userId, int productId, int quantity);
+        Task<CartDto?> UpdateItemQuantity(int cartId, string userId, int productId, int quantity);
+        Task<bool> RemoveItem(int cartId, string userId, int productId);
+        Task<bool> ClearCart(int cartId, string userId);
         Task<IEnumerable<CartItemDto>> GetCartItems(int cartId);
     }
 }
