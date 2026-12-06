@@ -11,5 +11,6 @@ namespace CommerceApp.Contracts.Carts
         Task<bool> RemoveItem(int cartId, string userId, int productId);
         Task<bool> ClearCart(int cartId, string userId);
         Task<IEnumerable<CartItemDto>> GetCartItems(int cartId, string userId);
+        
     }
 }
