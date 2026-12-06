@@ -15,38 +15,51 @@ namespace CommerceApp.Services.Carts
             _dbContext = dbContext;
         }
 
-        public async Task<IEnumerable<CartDto>> GetAllCarts()
+        public async Task<CartDto> GetOrCreateCart(string userId)
         {
-            var carts = await _dbContext.Carts
-                .Include(c => c.CartItems)
+            var cart = await _dbContext.Carts.Include(c => c.CartItems)
                 .ThenInclude(ci => ci.Product)
-                .AsNoTracking()
-                .ToListAsync();
+                .FirstOrDefaultAsync(c => c.UserId == userId);
 
-            return carts.Select(MapToDto);
+            if(cart == null)
+            {
+                cart = new Cart
+                {
+                    UserId = userId
+                };
+
+                _dbContext.Carts.Add(cart);
+                await _dbContext.SaveChangesAsync();
+
+                //load the cart with its contents
+                cart = await _dbContext.Carts.Include(c => c.CartItems)
+                    .ThenInclude(ci => ci.Product)
+                    .FirstOrDefaultAsync(c => c.Id == cart.Id);
+            }
+            return MapToDto(cart);
         }
 
-        public async Task<CartDto?> GetCartById(int id)
+        public async Task<CartDto?> GetCartById(int cartId, string userId)
         {
             var cart = await _dbContext.Carts
                 .Include(c => c.CartItems)
                 .ThenInclude(ci => ci.Product)
                 .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == id);
+                .FirstOrDefaultAsync(c => c.Id == cartId && c.UserId == userId);
 
             return cart == null ? null : MapToDto(cart);
         }
 
-        public async Task<CartDto> CreateCart()
-        {
-            var cart = new Cart();
-            _dbContext.Carts.Add(cart);
-            await _dbContext.SaveChangesAsync();
+        // public async Task<CartDto> CreateCart()
+        // {
+        //     var cart = new Cart();
+        //     _dbContext.Carts.Add(cart);
+        //     await _dbContext.SaveChangesAsync();
 
-            return MapToDto(cart);
-        }
+        //     return MapToDto(cart);
+        // }
 
-        public async Task<CartDto> AddItem(int cartId, int productId, int quantity)
+        public async Task<CartDto> AddItem(int cartId, string userId, int productId, int quantity)
         {
             //1. Validate incoming quantity
             if (quantity <= 0)
@@ -57,7 +70,8 @@ namespace CommerceApp.Services.Carts
             //2. FInd the Cart
             var cart = await _dbContext.Carts
                         .Include(c => c.CartItems)
-                        .FirstOrDefaultAsync(ci => ci.Id == cartId);
+                        .FirstOrDefaultAsync(ci => ci.Id == cartId && ci.UserId == userId
+                        );
             if (cart == null)
             {
                 throw new KeyNotFoundException($"Cart with ID {cartId} was not found");
@@ -105,13 +119,13 @@ namespace CommerceApp.Services.Carts
                             .Include(c => c.CartItems)
                             .ThenInclude(ci => ci.Product)
                             .AsNoTracking()
-                            .FirstAsync(c => c.Id == cartId);
+                            .FirstAsync(c => c.Id == cartId && c.UserId == userId);
 
             return MapToDto(updatedCart);
 
         }
 
-        public async Task<CartDto?> UpdateItemQuantity(int cartId, int productId, int quantity)
+        public async Task<CartDto?> UpdateItemQuantity(int cartId, string userId, int productId, int quantity)
         {
             //1. validate quantity
             if (quantity <= 0)
@@ -120,8 +134,12 @@ namespace CommerceApp.Services.Carts
             }
 
             //2. Find the cart item and its product
-            var cartItem = await _dbContext.CartItems.Include(ci => ci.Product)
-                            .FirstOrDefaultAsync(ci => ci.CartId == cartId && ci.ProductId == productId);
+            var cartItem = await _dbContext.CartItems
+                    .Include(ci => ci.Product)
+                    .FirstOrDefaultAsync(ci =>
+                        ci.CartId == cartId &&
+                        ci.Cart.UserId == userId &&
+                        ci.ProductId == productId);
 
             if (cartItem == null)
             {
@@ -142,14 +160,19 @@ namespace CommerceApp.Services.Carts
             var updatedCart = await _dbContext.Carts.Include(c => c.CartItems)
                               .ThenInclude(ci => ci.Product)
                               .AsNoTracking()
-                              .FirstOrDefaultAsync(c => c.Id == cartId);
+                              .FirstOrDefaultAsync(c => c.Id == cartId && c.UserId == userId);
 
             return updatedCart == null ? null : MapToDto(updatedCart);
         }
 
-        public async Task<bool> RemoveItem(int cartId, int productId)
+        public async Task<bool> RemoveItem(int cartId, string userId, int productId)
         {
-            var cartItems = await _dbContext.CartItems.FirstOrDefaultAsync(ci => ci.CartId == cartId && ci.ProductId == productId);
+            //var cartItems = await _dbContext.CartItems.FirstOrDefaultAsync(ci => ci.CartId == cartId && ci.ProductId == productId);
+            var cartItems = await _dbContext.CartItems.Include(ci => ci.Product)
+                .FirstOrDefaultAsync(ci => ci.CartId == cartId &&
+                ci.Cart.UserId == userId &&
+                ci.ProductId == productId);
+
             if (cartItems == null)
             {
                 return false;
@@ -161,10 +184,10 @@ namespace CommerceApp.Services.Carts
             return true;
         }
 
-        public async Task<bool> ClearCart(int cartId)
+        public async Task<bool> ClearCart(int cartId, string userId)
         {
             var cart = await _dbContext.Carts.Include(c => c.CartItems)
-                       .FirstOrDefaultAsync(c => c.Id == cartId);
+                       .FirstOrDefaultAsync(c => c.Id == cartId && c.UserId == userId);
 
             if (cart == null)
             {
@@ -177,13 +200,13 @@ namespace CommerceApp.Services.Carts
             return true;
         }
 
-        public async Task<IEnumerable<CartItemDto>> GetCartItems(int cartId)
+        public async Task<IEnumerable<CartItemDto>> GetCartItems(int cartId, string userId)
         {
             var cart = await _dbContext.Carts
                 .Include(c => c.CartItems)
                 .ThenInclude(ci => ci.Product)
                 .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == cartId);
+                .FirstOrDefaultAsync(c => c.Id == cartId && c.UserId == userId);
 
             if (cart == null)
             {
